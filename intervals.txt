@@ -1,0 +1,12 @@
+# Intermediate output interval configuration
+# Format: <threshold:interval or >threshold:interval
+# Lines starting with # or // are comments
+
+# Save every iteration for the first 100 iterations
+<100:1
+
+# Save every 50 iterations between 100 and 2000
+>100:50
+
+# Save every 500 iterations after 2000
+>2000:500
