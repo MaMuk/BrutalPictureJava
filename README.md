@@ -4,7 +4,9 @@ A primitive image reconstruction tool that approximates images using randomly pl
 
 ## Overview
 
-This program uses a genetic algorithm approach to recreate target images by iteratively adding semi-transparent triangles. Each triangle is optimized through hill climbing to minimize the error between the current canvas and the target image.
+This program recreates an image by repeatedly adding semi-transparent triangles to a blank canvas. Instead of placing shapes blindly, it analyzes where the current reconstruction deviates most from the target and biases new candidates toward those high-error regions. Each generation begins with a batch of triangles proposed from this error map; each candidate is then nudged through a small hill-climbing search to refine its shape, followed by optimized color and alpha selection. The best-scoring triangle of the batch is committed to the canvas, steadily reducing the difference between the canvas and the target.
+Over many iterations, the accumulated shapes approximate the image in a low-poly, mosaic-like style.
+The project is inspired by Fogleman's [primitive](https://github.com/fogleman/primitive) but incorporates an error-map–based sampling strategy that steers new triangles toward regions where the current reconstruction deviates most from the target.
 
 ## Usage
 
@@ -26,6 +28,7 @@ java Main [-i iterations] [--bg=color] [--intermediate=config]
 - `--intermediate=<config>` - Intermediate save configuration:
   - Number (e.g., `100`) - Save every N iterations
   - File path (e.g., `intervals.txt`) - Load interval rules from file
+- `--error-map` - Enable error map mode for intelligent triangle placement
 
 ### Interval Configuration File
 
@@ -43,6 +46,22 @@ Create a text file with rules for when to save intermediate results:
 ```
 
 Rules are checked from most specific to least specific, ensuring only one rule applies at any iteration.
+
+### Error Map Mode
+
+When enabled with `--error-map`, the program uses an intelligent error-map analysis to suggest triangle placements instead of purely random generation. The system:
+
+- Analyzes error patterns across the image using an 8×8 grid
+- Samples 25 points per grid cell for accurate error measurement
+- Identifies and targets the highest-error regions
+- Maintains a history of the last 5 placements to prevent repetition
+- Penalizes regions too close to recent placements
+- Picks from the top 3 highest-error regions for variety
+- Still applies hill climbing optimization to suggested triangles
+
+This mode typically produces more consistent error reduction compared to the default random approach.
+
+[![Video Preview](video_EMvRND_thumbnail.png)](video_EMvRND.webm)
 
 ## Requirements
 

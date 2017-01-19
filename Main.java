@@ -19,6 +19,7 @@ public class Main {
         int iterations = 400;
         String bgOption = null;
         String intermediateOption = null;
+        boolean useErrorMap = false;
 
         for (int i = 0; i < args.length; i++) {
             if (args[i].equals("-i") && i + 1 < args.length) {
@@ -28,6 +29,8 @@ public class Main {
                 bgOption = args[i].substring(5); // Extract value after "--bg="
             } else if (args[i].startsWith("--intermediate=")) {
                 intermediateOption = args[i].substring(15); // Extract value after "--intermediate="
+            } else if (args[i].equals("--error-map") || args[i].equals("--nn")) {
+                useErrorMap = true;
             }
         }
 
@@ -86,6 +89,13 @@ public class Main {
         // Parse intermediate save configuration
         IntermediateConfig intermediateConfig = parseIntermediateConfig(intermediateOption);
 
+        // Initialize error map placer if enabled
+        ErrorMapTrianglePlacer errorMapPlacer = null;
+        if (useErrorMap) {
+            errorMapPlacer = new ErrorMapTrianglePlacer(w, h);
+            System.out.println("Error map mode enabled.");
+        }
+
         double currentError = computeError(canvas, target);
 
         for (int i = 0; i < iterations; i++) {
@@ -97,7 +107,14 @@ public class Main {
 
             for (int c = 0; c < CANDIDATES_PER_ITERATION; c++) {
                 // Generate and optimize a candidate triangle
-                Triangle tri = Triangle.random(w, h);
+                Triangle tri;
+                if (errorMapPlacer != null) {
+                    // Use error map to suggest initial placement
+                    tri = errorMapPlacer.suggestTriangle(canvas, target);
+                } else {
+                    // Use random placement
+                    tri = Triangle.random(w, h);
+                }
                 tri = optimizeTriangle(canvas, target, tri, currentError);
 
                 // Compute optimal color for this triangle
